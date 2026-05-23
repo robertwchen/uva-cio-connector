@@ -1,0 +1,34 @@
+.detail-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+    margin-bottom: 4px;
+}
+
+.detail-empty {
+    color: #aaa;
+    font-style: italic;
+}
+
+.exec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.exec-table th,
+.exec-table td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.exec-table th {
+    font-weight: 600;
+    color: #444;
+    background-color: #f8f8f8;
+}
+
+.exec-table tr:last-child td {
+    border-bottom: none;
+}

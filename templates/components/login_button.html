@@ -1,0 +1,5 @@
+{% load socialaccount %}
+{% provider_login_url 'google' as google_url %}
+<button onclick="window.location.href='{{ google_url }}'" type="button" class="login-with-google-btn">
+    Sign in with Google
+</button>

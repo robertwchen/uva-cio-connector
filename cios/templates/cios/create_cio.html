@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Create New CIO{% endblock %}
+
+{% block content %}
+    <div class="page-heading">Create New CIO</div>
+    <div class="page-subtext">Fill out the form below to register a new CIO .</div>
+
+    <div class="form-card">
+        <!-- if there are errors with the previously submitted form, list them out here on a rerender -->
+        {% if errors %}
+            <div class="form-errors">
+                <ul>
+                    {% for error in errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="name">Organization Name *</label>
+                <input type="text" id="name" name="name" value="{{ data.name }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Organization Description (1 - 2 sentences) *</label>
+                <textarea id="description" name="description" rows="5" required>{{ data.description }}</textarea>
+            </div>
+
+            {# Category dropdown #}
+            <div class="form-group">
+                <label for="category">Category *</label>
+                <select id="category" name="category" required>
+                    <option value="sports">Sports/Game</option>
+                    <option value="academic">Academic</option>
+                    <option value="creative">Creative</option>
+                    <option value="service">Service</option>
+                    <option value="professional">Professional</option>
+                    <option value="cultural">Cultural</option>
+                    <option value="competitive">Competitive</option>
+                    <option value="other" selected>Other</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="cover-photo">Background Photo</label>
+                <input type="file" id="background" name="background" accept=".jpg,.jpeg,.png,.webp">
+                <div class="form-hint">Accepted formats: JPG, JPEG, PNG, WEBP.</div>
+                {% if field_errors.background %}<div class="field-error">{{ field_errors.background }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="cio_url">Organization Website URL</label>
+                <input type="text" id="cio_url" name="cio_url" value="{{ data.cio_url }}" placeholder="https://example.com">
+                <div class="form-hint">Optional. Include full URL starting with http:// or https://</div>
+                {% if field_errors.cio_url %}<div class="field-error">{{ field_errors.cio_url }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="cio_email">Organization Email</label>
+                <input type="text" id="cio_email" name="cio_email" value="{{ data.cio_email }}">
+            </div>
+
+            <div class="form-group">
+                <label for="social_links">Social/External Links</label>
+                <textarea id="social_links" name="social_links" rows="3" placeholder="One URL per line (e.g., https://instagram.com/yourclub)">{{ data.social_links }}</textarea>
+                <div class="form-hint">Optional. Include full URLs starting with http:// or https://</div>
+                {% if field_errors.social_links %}<div class="field-error">{{ field_errors.social_links }}</div>{% endif %}
+            </div>
+
+            <div class="form-section-heading">Additional Details & Logistics</div>
+
+            <div class="form-group">
+                <label for="time_commitment">Weekly Time Commitment for Non-exec Members (hrs)</label>
+                <input type="number" min="1" id="time_commitment" name="time_commitment" value="{{ data.time_commitment }}">
+                {% if field_errors.time_commitment %}<div class="field-error">{{ field_errors.time_commitment }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="dues">Membership Dues per Academic Year</label>
+                <input type="text" id="dues" name="dues" value="{{ data.dues }}">
+            </div>
+
+            <div class="form-group">
+                <label for="application_process">Describe the Application Process (1 - 2 sentences)</label>
+                <textarea id="application_process" name="application_process" rows="4">{{ data.application_process }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="meeting_time">Meeting Time(s)</label>
+                <input type="text" id="meeting_time" name="meeting_time" value="{{ data.meeting_time }}">
+            </div>
+
+            <div class="form-group">
+                <label for="meeting_location">Meeting Location(s)</label>
+                <input type="text" id="meeting_location" name="meeting_location" value="{{ data.meeting_location }}">
+            </div>
+
+            <div class="form-section-heading">Executive Members (including yourself!)</div>
+
+            <div id="exec-list">
+                <div class="exec-row">
+                    <input type="text" name="exec_computing_id[]" placeholder="Computing ID">
+                    <input type="text" name="exec_role[]" placeholder="Role / Title">
+                    <label class="exec-perm-check">
+                        <input type="hidden" name="exec_can_edit[]" value="1">
+                        <input type="checkbox" checked onchange="this.previousElementSibling.value = this.checked ? '1' : '0'">
+                        <span>Can Edit</span>
+                    </label>
+                    <button type="button" class="btn-remove" onclick="removeExecMember(this)">Remove</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-signin" onclick="addExecMember()" style="margin-top: 8px; margin-bottom: 24px;">Add Member</button>
+
+            <div>
+                <button type="submit" class="btn btn-signin">Submit</button>
+            </div>
+        </form>
+    </div>
+
+    <style>
+.field-error {
+    color: #b91c1c;
+    font-size: 13px;
+    margin-top: 6px;
+    font-weight: 600;
+}
+.form-hint {
+    color: #6b7280;
+    font-size: 12px;
+    margin-top: 6px;
+}
+</style>
+
+<script src="{% static 'js/create_cio.js' %}?v=2"></script>
+{% endblock %}

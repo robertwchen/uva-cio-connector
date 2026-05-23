@@ -1,0 +1,74 @@
+<!-- base html file is like the root page in which all our other templates extend -->
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- each template injects their own title -->
+    <title>{% block title %}CIO Management Platform{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=toast2">
+    <link rel="stylesheet" href="{% static 'cios/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'messaging/styles.css' %}">
+</head>
+<body>
+    {% include 'components/navbar.html' %}
+
+    <div id="sidebar" class="sidebar">
+        <div class="menu-title">Menu</div>
+
+        <a href="{% url 'accounts:profile' %}">Profile</a>
+        <a href="{% url 'cios:cios' %}">Search All CIOs</a>
+        <a href="{% url 'cios:bookmarks' %}">Favorites / Bookmarks</a>
+        <a href="{% url 'cios:upcoming_events' %}">Upcoming Events</a>
+        <a href="{% url 'messaging:index' %}">Messages</a>
+
+        {% if is_exec %}
+            <a href="#">My Clubs</a>
+        {% endif %}
+
+        <!-- {% if user.is_authenticated %}
+            <form method="post" action="{% url 'account_logout' %}" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">Sign Out</button>
+            </form>
+        {% else %}
+            <a href="{% url 'account_login' %}">Sign In</a>
+        {% endif %} -->
+    </div>
+
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <main class="page-wrapper">
+        {% if messages %}
+            <div class="flash-messages" id="flashMessages">
+                {% for message in messages %}
+                    <div class="flash-message flash-{{ message.tags|default:'info' }}" role="status">
+                        <span class="flash-message-text">{{ message }}</span>
+                        <button type="button" class="flash-close" aria-label="Dismiss" onclick="this.parentElement.classList.add('flash-hiding'); setTimeout(()=>this.parentElement.remove(), 300);">&times;</button>
+                    </div>
+                {% endfor %}
+            </div>
+            <script>
+                setTimeout(function () {
+                    var container = document.getElementById('flashMessages');
+                    if (!container) return;
+                    var msgs = container.querySelectorAll('.flash-message');
+                    msgs.forEach(function (el) { el.classList.add('flash-hiding'); });
+                    setTimeout(function () { if (container) { container.remove(); } }, 320);
+                }, 3000);
+            </script>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("sidebarOverlay");
+            sidebar.classList.toggle("open");
+            overlay.classList.toggle("show");
+        }
+    </script>
+</body>
+</html>

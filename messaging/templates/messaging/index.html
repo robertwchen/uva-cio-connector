@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Messages{% endblock %}
+
+{% block content %}
+    <div class="page-heading">Messages</div>
+    <div class="page-subtext">Reach out to other members and CIO exec!</div>
+
+    {# Show 'Show all' button after searching, for clearing the filter #}
+    {% if search_query %}
+        <a href="{% url 'messaging:index' %}" class="btn btn-signin" style="background: #2563eb; color: #fff; border: none; display: inline-flex; align-items: center; padding: 8px 16px; font-size: 16px; text-decoration: none; margin-bottom: 24px;">Show all</a>
+        <div style="height: 12px;"></div>
+    {% endif %}
+
+    <div class="messaging-container">
+        <div class="messaging-left">
+            <div class="form-card">
+                <div class="form-section-heading">Conversations</div>
+
+                <div class="conversations-list">
+                    {% for conversation in conversations %}
+                        <a class="conversation-row" href="{% url 'messaging:detail' conversation.id %}">
+                            <div class="conversation-avatar">
+                                {{ conversation.other_user.computing_id|slice:":1" }}
+                            </div>
+
+                            <div class="conversation-main">
+                                <p class="conversation-title">{{ conversation.other_user.first_name }} {{ conversation.other_user.last_name }} ({{ conversation.other_user.computing_id }})</p>
+                                <p class="conversation-preview">
+                                    {% if conversation.last_message %}
+                                        {{ conversation.last_message.content }}
+                                    {% else %}
+                                        Start your conversation.
+                                    {% endif %}
+                                </p>
+                            </div>
+
+                            <div class="conversation-meta">
+                                <span class="conversation-time">{{ conversation.updated_at|date:"M j, g:i A" }}</span>
+                                {% if conversation.unread_count %}
+                                    <span class="conversation-badge">{{ conversation.unread_count }}</span>
+                                {% endif %}
+                            </div>
+                        </a>
+                    {% empty %}
+                        {% if search_query %}
+                            <p style="color: #666; margin: 0;">No conversations matched your search.</p>
+                        {% else %}
+                            <p style="color: #666; margin: 0;">No conversations yet.</p>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="messaging-right">
+            <div class="form-card">
+                <div class="form-section-heading">Start New Conversation</div>
+
+                <form method="get" action="{% url 'messaging:index' %}" class="new-conversation-form">
+                    <input
+                        type="text"
+                        name="new_q"
+                        value="{{ new_search_query }}"
+                        placeholder="Search by name or computing ID"
+                        class="new-conversation-input"
+                    >
+                    <button type="submit" class="new-conversation-search-btn">Search</button>
+                </form>
+
+                {% if new_search_query %}
+                    <div class="search-results-list">
+                        {% for person in search_results %}
+                            <form method="post" action="{% url 'messaging:start' person.id %}" class="search-result-row">
+                                {% csrf_token %}
+                                <button type="submit" class="search-result-btn">
+                                    <span class="search-result-name">{{ person.first_name }} {{ person.last_name }}</span>
+                                    <span class="search-result-cid">{{ person.computing_id }}</span>
+                                </button>
+                            </form>
+                        {% empty %}
+                            <p class="search-empty">No users found for "{{ new_search_query }}".</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

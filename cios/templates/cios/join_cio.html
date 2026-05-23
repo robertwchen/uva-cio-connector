@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Apply to Join {{ cio.name }}{% endblock %}
+
+{% block content %}
+    <div class="page-wrapper">
+        <div class="detail-header-row">
+            <div class="page-heading detail-heading">Apply to Join {{ cio.name }}</div>
+            <div class="detail-header-actions">
+                <a href="{% url 'cios:detail' cio.pk %}" class="btn btn-signin" style="text-decoration: none;">Back to CIO</a>
+            </div>
+        </div>
+
+        {% if error %}
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; color: #991b1b;">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <div class="form-card" style="max-width: 600px; margin-top: 16px;">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="why_join" style="font-weight: 600; margin-bottom: 6px; display: block;">Why do you want to join? <span style="font-weight: 400; color: #888;">(optional)</span></label>
+                    <textarea id="why_join" name="why_join" rows="5" placeholder="Tell the exec team why you're interested in joining..." style="width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical;">{{ why_join }}</textarea>
+                </div>
+
+                <div class="form-group" style="margin-top: 16px;">
+                    <label for="resume" style="font-weight: 600; margin-bottom: 6px; display: block;">Resume <span style="font-weight: 400; color: #888;">(optional, PDF only)</span></label>
+                    <input type="file" id="resume" name="resume" accept=".pdf" style="font-size: 14px;">
+                </div>
+
+                <div style="margin-top: 24px;">
+                    <button type="submit" class="btn btn-signin">Submit Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

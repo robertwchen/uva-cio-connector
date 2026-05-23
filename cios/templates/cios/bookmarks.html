@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Bookmarks{% endblock %}
+
+{% block content %}
+    <div class="page-heading">My Bookmarked CIOs</div>
+    <div class="page-subtext">Your saved organizations all in one place.</div>
+
+    {# Show 'Show all' button after searching, for clearing the filter #}
+    {% if request.GET.q %}
+        <a href="{% url 'cios:bookmarks' %}" class="btn btn-signin" style="background: #2563eb; color: #fff; border: none; display: inline-flex; align-items: center; padding: 8px 16px; font-size: 16px; text-decoration: none; margin-bottom: 24px;">Show all</a>
+        <div style="height: 12px;"></div>
+    {% endif %}
+
+    <div class="cio-grid">
+        {% for cio in cios %}
+            <div class="cio-card cio-card-shell">
+                <a href="{% url 'cios:detail' cio.pk %}" class="cio-card-link">
+                    {% if cio.background %}
+                        <img src="{{ cio.background.url }}" alt="{{ cio.name }} cover photo" class="cio-cover">
+                    {% else %}
+                        <img src="{% static 'cios/placeholder.jpg' %}" alt="Placeholder cover photo" class="cio-cover cio-cover-placeholder">
+                    {% endif %}
+                    <div class="cio-card-body">
+                        <h3>{{ cio.name }}</h3>
+                    </div>
+                </a>
+
+                <form method="post" action="{% url 'cios:toggle_favorite' cio.pk %}" class="favorite-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="bookmark-btn" title="Remove bookmark">
+                        ★
+                    </button>
+                </form>
+            </div>
+        {% empty %}
+            {% if request.GET.q %}
+                <p>No bookmarks matched your search.</p>
+            {% else %}
+                <p>You have not bookmarked any CIOs yet.</p>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endblock %}

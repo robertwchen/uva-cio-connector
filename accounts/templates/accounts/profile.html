@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+
+{% if profile_not_found %}
+    <div class="profile-not-found">
+        <h2>Profile does not exist</h2>
+        <p>The requested profile could not be found or has been deleted.</p>
+    </div>
+{% else %}
+    <div class="profile-container">
+
+        <div class="profile-card">
+
+            <div class="profile-photo">
+                {% if viewed_profile_picture %}
+                    <img src="{{ viewed_profile_picture }}" alt="Profile picture">
+                {% else %}
+                    <div class="profile-placeholder">
+                        {{ viewed_profile.first_name|default:viewed_profile.computing_id|slice:":1"|upper }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <h1 class="profile-name">
+                {{ viewed_profile.first_name }} {{ viewed_profile.last_name }}
+            </h1>
+
+            <p class="profile-email">
+                {{ viewed_profile.email }}
+            </p>
+
+            <p class="profile-id">
+                {{ viewed_profile.computing_id }}
+            </p>
+
+            <div class="profile-section">
+                <div class="section-title">Account Type</div>
+                <div class="section-value">
+                    {% if viewed_profile.role == 'user_admin' %}
+                        User Administrator
+                    {% elif viewed_profile.role == 'club_exec' %}
+                        Executive Member
+                    {% else %}
+                        Student
+                    {% endif %}
+                </div>
+            </div>
+
+            {% with exec_roles=viewed_profile.exec_roles.all %}
+            {% if exec_roles %}
+            <!-- List all CIOs where user is an exec, showing role next to name -->
+            <div class="profile-section cio-section">
+                <div class="section-title">CIOs</div>
+                <ul class="cio-list">
+                    {% for exec in exec_roles %}
+                        <li class="cio-list-item">
+                            <span class="cio-name"><a href="{% url 'cios:detail' exec.cio.pk %}">{{ exec.cio.name }}</a></span>
+                            <span class="cio-role">({{ exec.role }})</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            {% if is_own_profile %}
+                <button type="button" class="delete-profile-btn" style="margin-top:32px;" onclick="showDeleteProfilePopup()">Delete Profile</button>
+                <div id="delete-profile-popup" class="popup-overlay" style="display:none;">
+                    <div class="popup-content">
+                        <form method="post" action="{% url 'accounts:profile_delete' viewed_profile.computing_id %}" class="delete-profile-form">
+                            {% csrf_token %}
+                            <div class="popup-title">Are you sure you want to delete your profile?</div>
+                            <div class="popup-actions">
+                                <button type="submit" class="delete-profile-btn">Delete Profile</button>
+                                <button type="button" class="btn btn-cancel" onclick="hideDeleteProfilePopup()">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+{% endif %}
+
+<script>
+function showDeleteProfilePopup() {
+    document.getElementById('delete-profile-popup').style.display = 'flex';
+}
+function hideDeleteProfilePopup() {
+    document.getElementById('delete-profile-popup').style.display = 'none';
+}
+</script>
+
+<style>
+.profile-container {
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+}
+.profile-card {
+    width: 420px;
+    background: white;
+    padding: 40px 40px 32px 40px;
+    border-radius: 14px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.profile-photo img {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.profile-placeholder {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: #1e88d6;
+    color: white;
+    font-size: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: auto;
+}
+.profile-name {
+    margin-top: 20px;
+    font-size: 28px;
+    font-weight: 600;
+}
+.profile-email {
+    color: #666;
+    margin-bottom: 8px;
+}
+.profile-id {
+    color: #444;
+    font-weight: 600;
+    margin-bottom: 30px;
+}
+.profile-section {
+    text-align: left;
+    border-top: 1px solid #eee;
+    padding-top: 20px;
+    width: 100%;
+    margin-bottom: 24px;
+}
+.section-title {
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+.section-value {
+    font-size: 18px;
+}
+.popup-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.3);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000;
+}
+.popup-content {
+    background: #fff;
+    padding: 28px 32px;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+    min-width: 340px;
+    max-width: 95vw;
+    text-align: center;
+}
+.popup-title {
+    font-size: 1.12em;
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+.popup-actions {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 10px;
+}
+.delete-profile-btn {
+    background: #b00;
+    color: #fff;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-size: 1em;
+    cursor: pointer;
+    transition: background 0.18s;
+}
+.delete-profile-btn:hover {
+    background: #d32f2f;
+}
+.btn {
+    padding: 8px 20px;
+    border-radius: 6px;
+    border: none;
+    font-size: 1em;
+    cursor: pointer;
+    transition: background 0.18s;
+}
+.btn-cancel {
+    background: #e0e0e0;
+    color: #333;
+}
+.btn-cancel:hover {
+    background: #cfcfcf;
+}
+.profile-not-found {
+    margin: 60px auto;
+    max-width: 420px;
+    background: #fff;
+    padding: 40px;
+    border-radius: 14px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    text-align: center;
+}
+.profile-not-found h2 {
+    color: #b00;
+    font-size: 1.5em;
+    margin-bottom: 16px;
+}
+.profile-not-found p {
+    color: #555;
+    font-size: 1.1em;
+}
+.cio-section {
+    margin-top: 32px;
+    padding-top: 18px;
+    border-top: 1px solid #e0e0e0;
+}
+.cio-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.cio-list-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 16px;
+    font-size: 1.08em;
+}
+.cio-name a {
+    color: #333;
+    font-weight: 500;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 1.08em;
+    padding: 2px 0;
+    border-bottom: 1px dotted #bbb;
+    transition: border-color 0.18s, color 0.18s;
+}
+.cio-name a:hover {
+    color: #1976d2;
+    border-bottom: 1px solid #1976d2;
+}
+.cio-role {
+    color: #555;
+    font-size: 1em;
+    font-style: normal;
+    margin-left: 8px;
+}
+</style>
+
+{% endblock %}

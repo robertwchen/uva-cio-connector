@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+        {% if user.is_authenticated %}
+            <div class="page-heading">Welcome, {{ user.first_name|default:user.username|default:"User" }}!</div>
+        {% else %}
+            <div class="page-heading">Welcome!</div>
+        {% endif %}
+
+        <!-- create new CIO button -->
+        <div>
+            {% if user.is_authenticated %}
+                <a href="{% url 'cios:create_cio' %}"><button class="btn btn-signin">Create New CIO</button></a>
+            {% else %}
+                <a href="/accounts/google/login/?next=/cios/create/"><button class="btn btn-signin">Create New CIO</button></a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="page-subtext">Browse UVA clubs and organizations below.</div>
+
+    <div class="cio-grid">
+        {% for cio in cios %}
+            <div class="cio-card cio-card-shell">
+                <a href="{% url 'cios:detail' cio.pk %}" class="cio-card-link">
+                    {% if cio.background %}
+                        <img src="{{ cio.background.url }}" alt="{{ cio.name }} cover photo" class="cio-cover">
+                    {% else %}
+                        <img src="{% static 'cios/placeholder.jpg' %}" alt="Placeholder cover photo" class="cio-cover cio-cover-placeholder">
+                    {% endif %}
+                    <div class="cio-card-body">
+                        <h3>{{ cio.name }}</h3>
+                    </div>
+                </a>
+
+                <form method="post" action="{% url 'cios:toggle_favorite' cio.pk %}" class="favorite-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="bookmark-btn" title="Toggle bookmark">
+                        {% if cio.pk in favorite_cio_ids %}
+                            ★
+                        {% else %}
+                            ☆
+                        {% endif %}
+                    </button>
+                </form>
+            </div>
+        {% empty %}
+            <p>No CIOs available yet.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

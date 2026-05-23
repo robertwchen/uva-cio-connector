@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Manage Join Requests - {{ cio.name }}{% endblock %}
+
+{% block content %}
+    <div class="page-wrapper">
+        <div class="detail-header-row">
+            <div class="page-heading detail-heading">Join Requests for {{ cio.name }}</div>
+            <div class="detail-header-actions">
+                <a href="{% url 'cios:detail' cio.pk %}" class="btn btn-signin" style="text-decoration: none;">Back to CIO</a>
+            </div>
+        </div>
+
+        {% if pending_requests %}
+            {% for req in pending_requests %}
+                <div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-top: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+                        <div>
+                            <div style="font-weight: 600; font-size: 16px;">{{ req.user_profile.first_name }} {{ req.user_profile.last_name }}</div>
+                            <div style="color: #555; font-size: 14px;">{{ req.user_profile.computing_id }} &middot; Requested {{ req.created_at|date:"M d, Y" }}</div>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                            <form method="post" action="{% url 'cios:approve_request' cio.pk req.pk %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-signin">Approve</button>
+                            </form>
+                            <form method="post" action="{% url 'cios:deny_request' cio.pk req.pk %}" style="display: inline-flex; gap: 6px; align-items: center;">
+                                {% csrf_token %}
+                                <input type="text" name="deny_reason" placeholder="Reason (optional)" style="padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;">
+                                <button type="submit" class="btn" style="background: #dc2626; color: white; border: none;">Deny</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    {% if req.why_join %}
+                        <div style="margin-top: 12px;">
+                            <div style="font-weight: 600; font-size: 13px; color: #666; margin-bottom: 4px;">Why they want to join</div>
+                            <div style="background: #f9fafb; border-radius: 6px; padding: 10px 12px; font-size: 14px; white-space: pre-wrap;">{{ req.why_join }}</div>
+                        </div>
+                    {% endif %}
+
+                    {% if req.resume %}
+                        <div style="margin-top: 10px;">
+                            <a href="{{ req.resume.url }}" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #2563eb; text-decoration: none;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.414A2 2 0 0 0 13.414 3L11 .586A2 2 0 0 0 9.586 0H4zm5.586 1H10v3a1 1 0 0 0 1 1h3v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.586z"/></svg>
+                                Download Resume (PDF)
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p style="color: #888; margin-top: 16px;">No pending join requests.</p>
+        {% endif %}
+    </div>
+{% endblock %}

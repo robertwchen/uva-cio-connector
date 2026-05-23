@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Upcoming Events{% endblock %}
+
+{% block content %}
+
+    <style>
+        .event-cio-link {
+            color: #1d4ed8;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .event-cio-link:hover,
+        .event-cio-link:focus-visible {
+            color: #1e40af;
+            text-decoration-thickness: 2px;
+        }
+    </style>
+
+    <div class="page-heading">Upcoming Events</div>
+    <div class="page-subtext">See what events your CIOs have posted.</div>
+
+    <div class="form-card">
+        <div class="form-section-heading">Events</div>
+        {# List all events that are still upcoming across every CIO. #}
+        {% if events %}
+            <div style="display: grid; gap: 12px;">
+                {% for event in events %}
+                    <div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                            <div style="font-weight: 600;">{{ event.title }}</div>
+                            <form method="post" action="{% url 'cios:toggle_event_rsvp' event.pk %}" style="margin: 0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                {% if event.is_rsvped %}
+                                    <button type="submit" class="btn" style="background-color: #fef2f2; color: #991b1b; border: 1px solid #fecaca;" title="Click to cancel your RSVP">Cancel RSVP</button>
+                                {% else %}
+                                    <button type="submit" class="btn btn-signin">RSVP</button>
+                                {% endif %}
+                            </form>
+                        </div>
+                        <div style="font-size: 14px; color: #555; margin-top: 4px;">
+                            {{ event.event_date }}
+                            {% if event.event_time %} at {{ event.event_time|time:"g:i A" }}{% endif %}
+                            {% if event.location %} • {{ event.location }}{% endif %}
+                            • <a href="{% url 'cios:detail' event.cio.pk %}" class="event-cio-link" aria-label="View {{ event.cio.name }} CIO page">{{ event.cio.name }}</a>
+                        </div>
+                        {% if event.description %}
+                            <div style="margin-top: 6px; color: #333;">{{ event.description }}</div>
+                        {% endif %}
+                        <div style="margin-top: 10px; font-size: 13px; color: #555;">
+                            {{ event.rsvp_count }} RSVP{{ event.rsvp_count|pluralize }}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="color: #666; margin: 0;">No upcoming events posted.</p>
+        {% endif %}
+    </div>
+{% endblock %}

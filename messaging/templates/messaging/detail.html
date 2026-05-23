@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% block title %}Conversation{% endblock %}
+
+{% block content %}
+    <div class="chat-header" style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 18px;">
+        {% if other_user_profile_picture %}
+            <a href="/accounts/profile/{{ other_user.computing_id }}" class="profile-link" style="position: relative; display: inline-block; margin-bottom: 8px;">
+                <img src="{{ other_user_profile_picture }}" alt="Profile picture" class="chat-profile-picture" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 12px #0002; border: 2px solid #eee; transition: box-shadow 0.2s;">
+                <span class="profile-tooltip" style="display: none; position: absolute; left: 50%; top: 110%; transform: translateX(-50%); background: #222; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; z-index: 10;">View Profile</span>
+            </a>
+        {% endif %}
+        <a href="/accounts/profile/{{ other_user.computing_id }}" class="profile-link" style="font-size: 1.25em; font-weight: 600; color: #222; text-decoration: none; position: relative; display: inline-block;">
+            {{ other_user.first_name }} {{ other_user.last_name }}
+            <span class="profile-tooltip" style="display: none; position: absolute; left: 50%; top: 110%; transform: translateX(-50%); background: #222; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; z-index: 10;">View Profile</span>
+        </a>
+        <span style="font-size: 0.98em; color: #888; margin-top: 2px;">{{ other_user.computing_id }}</span>
+    </div>
+    <style>
+    .chat-profile-picture:hover,
+    .profile-link:hover .chat-profile-picture {
+        box-shadow: 0 4px 16px #0002;
+        border-color: #bbb;
+    }
+    .profile-link:hover .profile-tooltip {
+        display: block !important;
+    }
+    .profile-link:focus .profile-tooltip {
+        display: block !important;
+    }
+    </style>
+    <script>
+    // Add hover/focus tooltip for all .profile-link elements
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.profile-link').forEach(function(link) {
+            link.addEventListener('mouseenter', function() {
+                const tooltip = link.querySelector('.profile-tooltip');
+                if (tooltip) tooltip.style.display = 'block';
+            });
+            link.addEventListener('mouseleave', function() {
+                const tooltip = link.querySelector('.profile-tooltip');
+                if (tooltip) tooltip.style.display = 'none';
+            });
+            link.addEventListener('focus', function() {
+                const tooltip = link.querySelector('.profile-tooltip');
+                if (tooltip) tooltip.style.display = 'block';
+            });
+            link.addEventListener('blur', function() {
+                const tooltip = link.querySelector('.profile-tooltip');
+                if (tooltip) tooltip.style.display = 'none';
+            });
+        });
+    });
+    </script>
+
+    <div class="chat-container" data-conversation-id="{{ conversation.id }}">
+        <div class="messages-window">
+            <div class="messages-list" id="messages-list">
+                {% for message in messages %}
+                    <div class="message-group" data-message-id="{{ message.id }}">
+                        <div class="message-bubble{% if message.sender_id == current_user_id %} sent{% else %} received{% endif %}">
+                            <p class="message-content">{{ message.content }}</p>
+                            <span class="message-time">{{ message.timestamp|date:"g:i A" }}</span>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p style="color: #999; margin: 20px 0; text-align: center;">No messages yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="chat-bar">
+            <form class="message-form" id="message-form">
+                {% csrf_token %}
+                <input
+                    type="text"
+                    name="content"
+                    id="message-input"
+                    placeholder="Type a message..."
+                    class="message-input"
+                    required
+                >
+                <button type="submit" class="send-button">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const conversationId = document.querySelector('.chat-container').dataset.conversationId;
+        let lastMessageId = 0;
+        
+        // Initialize last message ID from existing messages
+        function initializeLastMessageId() {
+            const messages = document.querySelectorAll('.message-group[data-message-id]');
+            if (messages.length > 0) {
+                const lastMsg = messages[messages.length - 1];
+                const messageId = lastMsg.getAttribute('data-message-id');
+                if (messageId) {
+                    lastMessageId = parseInt(messageId);
+                }
+            }
+        }
+        
+        // Fetch new messages from server
+        function pollForMessages() {
+            fetch(`/messaging/${conversationId}/messages/new/?last_message_id=${lastMessageId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.messages && data.messages.length > 0) {
+                        const messagesList = document.getElementById('messages-list');
+                        data.messages.forEach(msg => {
+                            // Prevent duplicate: only add if not already present
+                            if (!messagesList.querySelector(`[data-message-id='${msg.id}']`)) {
+                                const messageRow = createMessageElement(msg);
+                                messagesList.appendChild(messageRow);
+                            }
+                            lastMessageId = msg.id;
+                        });
+                        // Scroll to bottom
+                        scrollToBottom();
+                    }
+                })
+                .catch(error => console.error('Error polling messages:', error));
+        }
+        
+        // Create message DOM element
+        function createMessageElement(msg) {
+            const group = document.createElement('div');
+            group.className = 'message-group';
+            group.setAttribute('data-message-id', msg.id);
+            
+            const bubble = document.createElement('div');
+            bubble.className = msg.is_sent_by_user ? 'message-bubble sent' : 'message-bubble received';
+            
+            const content = document.createElement('p');
+            content.className = 'message-content';
+            content.textContent = msg.content;
+            
+            const time = document.createElement('span');
+            time.className = 'message-time';
+            time.textContent = msg.timestamp;
+            
+            bubble.appendChild(content);
+            bubble.appendChild(time);
+            group.appendChild(bubble);
+            
+            return group;
+        }
+        
+        // Scroll to bottom of messages
+        function scrollToBottom() {
+            const messagesWindow = document.querySelector('.messages-window');
+            messagesWindow.scrollTop = messagesWindow.scrollHeight;
+        }
+        
+        // Handle form submission
+        document.getElementById('message-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const content = document.getElementById('message-input').value.trim();
+            if (!content) return;
+            
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            
+            fetch(`/messaging/${conversationId}/messages/send/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                },
+                body: JSON.stringify({ content: content })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.id) {
+                    // Clear input
+                    document.getElementById('message-input').value = '';
+                    // Add message to list only if not already present
+                    const messagesList = document.getElementById('messages-list');
+                    if (!messagesList.querySelector(`[data-message-id='${data.id}']`)) {
+                        const messageRow = createMessageElement(data);
+                        messagesList.appendChild(messageRow);
+                    }
+                    lastMessageId = data.id;
+                    // Scroll to bottom
+                    scrollToBottom();
+                } else if (data.error) {
+                    console.error('Error sending message:', data.error);
+                }
+            })
+            .catch(error => console.error('Error sending message:', error));
+        });
+        
+        // Initialize
+        initializeLastMessageId();
+        scrollToBottom();
+        
+        // Start polling every 1 second
+        setInterval(pollForMessages, 1000);
+    </script>
+{% endblock %}

@@ -1,0 +1,148 @@
+                        {# 'Competitive' option moved into the category dropdown below #}
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Edit {{ cio.name }}{% endblock %}
+
+{% block content %}
+    <div class="page-wrapper">
+        <div class="page-heading">Edit CIO</div>
+        <div class="page-subtext">Update the details for <strong>{{ cio.name }}</strong>.</div>
+
+        <div class="cio-two-column-row">
+
+            <div class="form-card cio-left-panel">
+                {% if errors %}
+                    <div class="form-errors">
+                        <ul>
+                            {% for error in errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+                <form action="{% url 'cios:edit_cio' cio.pk %}" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="form-section-heading">Basic Information</div>
+                    <div class="form-group">
+                        <label for="name">Organization Name *</label>
+                        <input type="text" id="name" name="name" value="{% if data %}{{ data.name }}{% else %}{{ cio.name }}{% endif %}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Organization Description (1 - 2 sentences) *</label>
+                        <textarea id="description" name="description" rows="5" required>{% if data %}{{ data.description }}{% else %}{{ cio.description }}{% endif %}</textarea>
+                    </div>
+                    {# Category dropdown #}
+                    <div class="form-group">
+                        <label for="category">Category *</label>
+                        <select id="category" name="category" required>
+                            <option value="sports" {% if cio.category == 'sports' %}selected{% endif %}>Sports/Game</option>
+                            <option value="academic" {% if cio.category == 'academic' %}selected{% endif %}>Academic</option>
+                            <option value="creative" {% if cio.category == 'creative' %}selected{% endif %}>Creative</option>
+                            <option value="service" {% if cio.category == 'service' %}selected{% endif %}>Service</option>
+                            <option value="professional" {% if cio.category == 'professional' %}selected{% endif %}>Professional</option>
+                            <option value="cultural" {% if cio.category == 'cultural' %}selected{% endif %}>Cultural</option>
+                            <option value="competitive" {% if cio.category == 'competitive' %}selected{% endif %}>Competitive</option>
+                            <option value="other" {% if cio.category == 'other' or not cio.category %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="background">Background Photo</label>
+                        <input type="file" id="background" name="background" accept=".jpg,.jpeg,.png,.webp">
+                        <div class="form-hint">Accepted formats: JPG, JPEG, PNG, WEBP.</div>
+                        {% if field_errors.background %}<div class="field-error">{{ field_errors.background }}</div>{% endif %}
+                        {% if cio.background %}
+                            <p>Background photo exists.</p>
+                        {% else %}
+                            <p>No background uploaded yet. Placeholder image will be used.</p>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="cio_url">Organization Website URL</label>
+                        <input type="text" id="cio_url" name="cio_url" value="{% if data %}{{ data.cio_url }}{% else %}{{ cio.website }}{% endif %}" placeholder="https://example.com">
+                        <div class="form-hint">Optional. Include full URL starting with http:// or https://</div>
+                        {% if field_errors.cio_url %}<div class="field-error">{{ field_errors.cio_url }}</div>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="cio_email">Organization Email</label>
+                        <input type="text" id="cio_email" name="cio_email" value="{% if data %}{{ data.cio_email }}{% else %}{{ cio.email }}{% endif %}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="social_links">Social/External Links</label>
+                        <textarea id="social_links" name="social_links" rows="3" placeholder="One URL per line (e.g., https://instagram.com/yourclub)">{% if data %}{{ data.social_links }}{% else %}{{ cio.social_links }}{% endif %}</textarea>
+                        <div class="form-hint">Optional. Include full URLs starting with http:// or https://</div>
+                        {% if field_errors.social_links %}<div class="field-error">{{ field_errors.social_links }}</div>{% endif %}
+                    </div>
+                    <div class="form-section-heading">Additional Details & Logistics</div>
+                    <div class="form-group">
+                        <label for="time_commitment">Weekly Time Commitment for Non-exec Members (hrs)</label>
+                        <input type="number" min="1" id="time_commitment" name="time_commitment" value="{% if data %}{{ data.time_commitment }}{% else %}{{ cio.time_commitment }}{% endif %}">
+                        {% if field_errors.time_commitment %}<div class="field-error">{{ field_errors.time_commitment }}</div>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="dues">Membership Dues per Academic Year</label>
+                        <input type="text" id="dues" name="dues" value="{% if data %}{{ data.dues }}{% else %}{{ cio.dues }}{% endif %}">
+                    </div>
+                    <div class="form-group">
+                        <label for="application_process">Describe the Application Process (1 - 2 sentences)</label>
+                        <textarea id="application_process" name="application_process" rows="4">{% if data %}{{ data.application_process }}{% else %}{{ cio.application_process }}{% endif %}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="meeting_time">Meeting Time(s)</label>
+                        <input type="text" id="meeting_time" name="meeting_time" value="{% if data %}{{ data.meeting_time }}{% else %}{{ cio.meeting_time }}{% endif %}">
+                    </div>
+                    <div class="form-group">
+                        <label for="meeting_location">Meeting Location(s)</label>
+                        <input type="text" id="meeting_location" name="meeting_location" value="{% if data %}{{ data.meeting_location }}{% else %}{{ cio.meeting_location }}{% endif %}">
+                    </div>
+                    <div class="form-section-heading">Executive Members</div>
+                    <div id="exec-list">
+                        {% for member in exec_members %}
+                            <div class="exec-row">
+                                <input type="text" name="exec_computing_id[]" placeholder="Computing ID" value="{{ member.user_profile.computing_id|default:'' }}">
+                                <input type="text" name="exec_role[]" placeholder="Role / Title" value="{{ member.role }}">
+                                <label class="exec-perm-check">
+                                    <input type="hidden" name="exec_can_edit[]" value="{% if member.can_edit %}1{% else %}0{% endif %}">
+                                    <input type="checkbox" {% if member.can_edit %}checked{% endif %} onchange="this.previousElementSibling.value = this.checked ? '1' : '0'">
+                                    <span>Can Edit</span>
+                                </label>
+                                <button type="button" class="btn-remove" onclick="removeExecMember(this)">Remove</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-signin" onclick="addExecMember()" style="margin-top: 8px; margin-bottom: 24px;">Add Member</button>
+                    <div style="display: flex; gap: 12px; margin-top: 24px;">
+                        <button type="submit" class="btn btn-signin">Save Changes</button>
+                        <a href="{% url 'cios:detail' cio.pk %}" class="btn" style="background-color: #e0e0e0; color: #333; text-decoration: none;">Cancel</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="detail-cover-panel cio-right-photo-panel">
+                {% if cio.background %}
+                    <img src="{{ cio.background.url }}" alt="{{ cio.name }} background">
+                {% else %}
+                    <p>No background uploaded.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <style>
+.field-error {
+    color: #b91c1c;
+    font-size: 13px;
+    margin-top: 6px;
+    font-weight: 600;
+}
+.field-error + .form-hint {
+    margin-top: 4px;
+}
+.form-hint {
+    color: #6b7280;
+    font-size: 12px;
+    margin-top: 6px;
+}
+</style>
+
+<script src="{% static 'js/create_cio.js' %}?v=2"></script>
+{% endblock %}

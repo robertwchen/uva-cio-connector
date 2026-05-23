@@ -1,0 +1,128 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Administration Dashboard</title>
+    <link rel="stylesheet" href="{% static 'admin_panel/styles.css' %}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>User Administration Dashboard</h1>
+                <p class="user-info">Logged in as: {{ user.first_name|default:user.username }} ({{ user.email }})</p>
+            </div>
+            <div class="bottom-actions">
+                <form method="post" action="{% url 'account_logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Sign Out</button>
+                </form>
+            </div>
+        </div>
+        <div class="content">
+            <div class="section">
+                <form method="get" class="search-form">
+                    <input type="text" name="q" placeholder="Search by name, computing ID, email, or CIO" value="{{ search_query }}">
+                    <button type="submit">Search</button>
+                    {% if search_query %}
+                        <a href="{% url 'admin_panel:dashboard' %}">Clear</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <div class="section">
+                <h2>Users</h2>
+
+                {% if users %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Computing ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user_obj in users %}
+                                <tr>
+                                    <td>{{ user_obj.computing_id }}</td>
+                                    <td>{{ user_obj.first_name }} {{ user_obj.last_name }}</td>
+                                    <td>{{ user_obj.email }}</td>
+                                    <td>{{ user_obj.get_role_display }}</td>
+                                    <td>
+                                        <a href="{% url 'admin_panel:change_user_role' user_obj.computing_id %}">Change Role</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <div class="empty-state">
+                        <p>No users found.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if search_query %}
+                <div class="section">
+                    <h2>Matching CIOs</h2>
+                    {% if cios %}
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Category</th>
+                                    <th>Created By</th>
+                                    <th>Exec Members</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cio in cios %}
+                                    <tr>
+                                        <td>{{ cio.name }}</td>
+                                        <td>{{ cio.get_category_display }}</td>
+                                        <td>
+                                            {% if cio.created_by %}
+                                                {{ cio.created_by.computing_id }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if cio.exec_members.all %}
+                                                <ul>
+                                                    {% for member in cio.exec_members.all %}
+                                                        <li>
+                                                            {% if member.user_profile %}
+                                                                <a href="{% url 'admin_panel:change_user_role' member.user_profile.computing_id %}">
+                                                                    {{ member.user_profile.computing_id }}
+                                                                </a> ({{ member.role }})
+                                                            {% else %}
+                                                                Unknown ({{ member.role }})
+                                                            {% endif %}
+                                                        </li>
+                                                    {% endfor %}
+                                                </ul>
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div class="empty-state">
+                            <p>No CIOs matched your search.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

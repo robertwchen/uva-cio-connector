@@ -1,0 +1,180 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage User</title>
+    <link rel="stylesheet" href="{% static 'admin_panel/styles.css' %}?v=toast2">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>Manage User</h1>
+                <p class="user-info">Logged in as: {{ user.first_name|default:user.username }} ({{ user.email }})</p>
+            </div>
+
+            <div class="bottom-actions">
+                <form method="post" action="{% url 'account_logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Sign Out</button>
+                </form>
+            </div>
+        </div>
+        <div class="content">
+            {% if messages %}
+                <div class="admin-messages" id="adminMessages">
+                    {% for message in messages %}
+                        <div class="admin-message admin-message-{{ message.tags|default:'info' }}" role="status">
+                            <span>{{ message }}</span>
+                            <button type="button" class="admin-message-close" aria-label="Dismiss" onclick="this.parentElement.classList.add('admin-message-hiding'); setTimeout(()=>this.parentElement.remove(), 300);">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+                <script>
+                    setTimeout(function () {
+                        var container = document.getElementById('adminMessages');
+                        if (!container) return;
+                        var msgs = container.querySelectorAll('.admin-message');
+                        msgs.forEach(function (el) { el.classList.add('admin-message-hiding'); });
+                        setTimeout(function () { if (container) { container.remove(); } }, 320);
+                    }, 3000);
+                </script>
+            {% endif %}
+            <div class="section">
+                <h2>User Details</h2>
+                <div class="user-details">
+                    <p><strong>Computing ID:</strong> {{ user_profile.computing_id }}</p>
+                    <p><strong>Name:</strong> {{ user_profile.first_name }} {{ user_profile.last_name }}</p>
+                    <p><strong>Email:</strong> {{ user_profile.email }}</p>
+                    <p><strong>Current Role:</strong> {{ user_profile.get_role_display }}</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>CIO Executive Memberships</h2>
+                {% if exec_memberships %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>CIO</th>
+                                <th>Role</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for membership in exec_memberships %}
+                                <tr>
+                                    <td>{{ membership.cio.name }}</td>
+                                    <td>{{ membership.role }}</td>
+                                    <td>
+                                        <form method="post" action="{% url 'admin_panel:remove_exec_membership' user_profile.computing_id membership.pk %}" class="remove-exec-form" data-user="{{ user_profile.first_name }}" data-role="{{ membership.role }}" data-cio="{{ membership.cio.name }}" style="display:inline;">
+                                            {% csrf_token %}
+                                            <button type="button" class="remove-exec-trigger">Remove</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <div class="empty-state">
+                        <p>This user is not an executive member of any CIO.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if available_cios %}
+                <div class="section">
+                    <h2>Add to CIO</h2>
+                    <form method="post" action="{% url 'admin_panel:add_exec_membership' user_profile.computing_id %}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap;">
+                        {% csrf_token %}
+                        <div>
+                            <label for="cio_id"><strong>CIO</strong></label><br>
+                            <select name="cio_id" id="cio_id" required>
+                                <option value="">Select a CIO...</option>
+                                {% for cio in available_cios %}
+                                    <option value="{{ cio.pk }}">{{ cio.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="role_title"><strong>Role Title</strong></label><br>
+                            <input type="text" name="role_title" id="role_title" placeholder="e.g. President, Treasurer" maxlength="200" required>
+                        </div>
+                        <button type="submit">Add</button>
+                    </form>
+                </div>
+            {% endif %}
+
+            <div class="section">
+                <a href="{% url 'admin_panel:dashboard' %}"><button type="button">Back to Dashboard</button></a>
+            </div>
+        </div>
+    </div>
+
+    <div id="removeExecModal" class="admin-modal-overlay" hidden>
+        <div class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="removeExecModalTitle">
+            <h3 id="removeExecModalTitle">Confirm Removal</h3>
+            <p id="removeExecModalText">Are you sure you want to remove this exec membership?</p>
+            <div class="admin-modal-actions">
+                <button type="button" id="removeExecCancel" class="admin-modal-cancel">Cancel</button>
+                <button type="button" id="removeExecConfirm" class="admin-modal-confirm">Remove</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var modal = document.getElementById('removeExecModal');
+            var modalText = document.getElementById('removeExecModalText');
+            var cancelBtn = document.getElementById('removeExecCancel');
+            var confirmBtn = document.getElementById('removeExecConfirm');
+            var selectedForm = null;
+
+            function openModal(form) {
+                selectedForm = form;
+                var user = form.dataset.user || 'This user';
+                var role = form.dataset.role || 'executive member';
+                var cio = form.dataset.cio || 'this CIO';
+                modalText.textContent = 'Remove ' + user + ' as ' + role + ' of ' + cio + '?';
+                modal.hidden = false;
+                document.body.classList.add('modal-open');
+            }
+
+            function closeModal() {
+                modal.hidden = true;
+                document.body.classList.remove('modal-open');
+                selectedForm = null;
+            }
+
+            document.querySelectorAll('.remove-exec-trigger').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    openModal(btn.closest('form'));
+                });
+            });
+
+            cancelBtn.addEventListener('click', closeModal);
+            confirmBtn.addEventListener('click', function () {
+                if (selectedForm) {
+                    selectedForm.submit();
+                }
+            });
+
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !modal.hidden) {
+                    closeModal();
+                }
+            });
+        })();
+    </script>
+
+</body>
+</html>

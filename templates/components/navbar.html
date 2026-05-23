@@ -1,0 +1,52 @@
+<header class="topbar">
+    <div class="topbar-left">
+        <button class="menu-btn" onclick="if(typeof toggleSidebar==='function') toggleSidebar()">&#9776;</button>
+        {% if user.is_authenticated %}
+            <div class="user-email">{{ user.email }}</div>
+        {% endif %}
+    </div>
+
+    <div class="topbar-center">
+        <a href="{% url 'cios:index' %}" class="site-title-link" aria-label="Go to homepage">
+            <span class="site-title">UVA Clubs &amp; Organizations</span>
+        </a>
+    </div>
+
+    <div class="topbar-right">
+        <form class="search-bar"
+              method="get"
+              action="{% if search_context == 'bookmarks' %}/cios/bookmarks/{% elif search_context == 'messages' %}{% url 'messaging:index' %}{% else %}/cios/{% endif %}"
+              style="display:inline;">
+
+            <input type="text"
+                   name="q"
+                   placeholder="{% if search_context == 'bookmarks' %}Search Bookmarks{% elif search_context == 'messages' %}Search Conversations{% else %}Search CIOs{% endif %}"
+                   value="{{ request.GET.q|default:'' }}">
+
+            {% if search_context == 'cios' or not search_context %}
+                {% if request.GET.time_commitment %}
+                    <input type="hidden" name="time_commitment" value="{{ request.GET.time_commitment }}">
+                {% endif %}
+                {% if request.GET.sort %}
+                    <input type="hidden" name="sort" value="{{ request.GET.sort }}">
+                {% endif %}
+            {% endif %}
+        </form>
+
+        {% if user.is_authenticated %}
+            {% if profile_picture %}
+                <a href="{% url 'accounts:profile' %}" class="profile-picture-link" aria-label="Go to profile" style="display:inline-flex; margin-left: 12px;">
+                    <img class="profile-picture" src="{{ profile_picture }}" alt="Profile picture" width="36" height="36">
+                </a>
+            {% endif %}
+            <form method="post" action="{% url 'account_logout' %}" style="display:inline; margin-left: 12px;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-signout">Sign Out</button>
+            </form>
+        {% else %}
+            <button class="btn btn-signin" onclick="window.location.href='/accounts/google/login/'" type="button" style="margin-left: 12px;">
+                Sign in with Google
+            </button>
+        {% endif %}
+    </div>
+</header>

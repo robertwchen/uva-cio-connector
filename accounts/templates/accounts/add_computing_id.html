@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Enter Computing ID{% endblock %}
+
+{% block content %}
+    <div class="page-heading">Finish Creating Your Profile</div>
+    <div class="page-subtext">Enter your UVA computing ID to finish creating your account.</div>
+
+    <div class="form-card">
+        {% if error %}
+            <div class="form-errors">
+                <ul>
+                    <li>{{ error }}</li>
+                </ul>
+            </div>
+        {% endif %}
+
+        <form action="{% url 'accounts:add_computing_id' %}" method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="computing_id">Computing ID *</label>
+                <input type="text" id="computing_id" name="computing_id" required>
+            </div>
+            <button type="submit" class="btn btn-signin">Submit</button>
+        </form>
+    </div>
+{% endblock %}
